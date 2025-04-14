@@ -1,15 +1,90 @@
-# SPDX-License-Identifier: GPL-2.0-only
-# SPDX-FileCopyrightText: Copyright (c) 2024 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: GPL-2.0-or-later
 
+load("//build/kernel/kleaf:kernel.bzl", "ddk_module", "ddk_headers")
 
-package(
-    default_visibility = [
-        "//visibility:public",
-    ],
+package(default_visibility = ["//vendor/nvidia:__subpackages__"])
+
+filegroup(
+    name = "hwpm_common_sources",
+    srcs = glob(["drivers/tegra/hwpm/common/*.c",]),
 )
 
 filegroup(
-    name = "hwpm_headers",
-    srcs = glob([
-        "include/**/*.h",                                                                                                                   ]),
+    name = "hwpm_linux_sources",
+    srcs = glob(["drivers/tegra/hwpm/os/linux/*.c",]),
+)
+
+filegroup(
+    name = "hwpm_t234_sources",
+    srcs = glob(["drivers/tegra/hwpm/hal/t234/**/*.c",]),
+)
+
+filegroup(
+    name = "hwpm_t264_sources",
+    srcs = glob(["drivers/tegra/hwpm/hal/t264/**/*.c",]),
+)
+
+ddk_headers(
+    name = "uapi_headers",
+    hdrs = glob([
+        "include/uapi/**/*.h",
+    ]),
+)
+
+ddk_module(
+    name = "nvhwpm",
+    srcs = [
+        ":hwpm_common_sources",
+        ":hwpm_linux_sources",
+    ],
+    conditional_srcs = {
+        "CONFIG_ARCH_TEGRA_234_SOC": { True: [":hwpm_t234_sources"] },
+        "CONFIG_ARCH_TEGRA_264_SOC": { True: [":hwpm_t264_sources"] },
+    },
+    hdrs = glob([
+        "drivers/tegra/hwpm/**/*.h",
+        "include/uapi/linux/*.h",
+    ]),
+    includes = [
+        "drivers/tegra/hwpm",
+        "drivers/tegra/hwpm/include",
+        "include",
+    ],
+    local_defines = [
+        "CONFIG_TEGRA_HWPM_CONFTEST",
+        "CONFIG_TEGRA_HWPM_OOT",
+        "CONFIG_T234_HWPM_IP_NVDLA",
+        "CONFIG_T234_HWPM_IP_PVA",
+        "CONFIG_T234_HWPM_IP_MSS_CHANNEL",
+        "CONFIG_T234_HWPM_IP_NVENC",
+        "CONFIG_T234_HWPM_IP_OFA",
+        "CONFIG_T234_HWPM_IP_VIC",
+        "CONFIG_T234_HWPM_IP_DISPLAY",
+        "CONFIG_T234_HWPM_IP_ISP",
+        "CONFIG_T234_HWPM_IP_MGBE",
+        "CONFIG_T234_HWPM_IP_MSS_ISO_NISO_HUBS",
+        "CONFIG_T234_HWPM_IP_MSS_MCF",
+        "CONFIG_T234_HWPM_IP_MSS_GPU_HUB",
+        "CONFIG_T234_HWPM_IP_NVDEC",
+        "CONFIG_T234_HWPM_IP_PCIE",
+        "CONFIG_T234_HWPM_IP_SCF",
+        "CONFIG_T234_HWPM_IP_VI",
+	"CONFIG_T264_HWPM_IP_PVA",
+	"CONFIG_T264_HWPM_IP_MSS_CHANNEL",
+	"CONFIG_T264_HWPM_IP_VIC",
+	"CONFIG_T264_HWPM_IP_MSS_HUBS",
+	"CONFIG_T264_HWPM_IP_OCU",
+	"CONFIG_T264_HWPM_IP_SMMU",
+	"CONFIG_T264_HWPM_IP_UCF_MSW",
+	"CONFIG_T264_HWPM_IP_UCF_PSW",
+	"CONFIG_T264_HWPM_IP_UCF_CSW",
+	"CONFIG_T264_HWPM_IP_CPU",
+	"CONFIG_T264_HWPM_IP_VI",
+	"CONFIG_T264_HWPM_IP_ISP",
+    ],
+    out = "nvhwpm.ko",
+    kernel_build = "//vendor/nvidia/nvidia-oot:kernel",
+    deps = [
+        "//vendor/nvidia/nvidia-oot:conftest_headers",
+    ],
 )
